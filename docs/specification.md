@@ -78,7 +78,7 @@ chmod +x ./install.sh
 ./install.sh
 ```
 
-The installer downloads the Enchan CLI and Enchan-LoRA runtimes from this repository's release `llamacpp-b10242-enchan-20260806`, extracts the standard runtime into `backend/bin/<platform>/` and the LoRA runtime into `backend/bin/<platform>/lora/`, installs Python UI dependencies into a local `.venv`, and registers the `enchan` command with `npm link`.
+The installer downloads the **core Enchan CLI runtime** from release `llamacpp-b11963-enchan-20261101` and the **Enchan-LoRA training runtime** independently from release `llamacpp-b10760-enchan-20260903`. It extracts the core runtime into `backend/bin/<platform>/` and the LoRA trainer into `backend/bin/<platform>/lora/`, installs Python UI dependencies into a local `.venv`, and registers the `enchan` command with `npm link`. The two components are versioned separately; the latest core runtime release does not contain the LoRA ZIP assets.
 
 ### Uninstall
 
@@ -290,14 +290,16 @@ git pull --ff-only
 
 ### Runtime Assets
 
-Runtime assets are published in the Enchan CLI release:
+The install scripts pin two **independently versioned** asset groups in `EnchanTheory/Enchan-CLI`. A newer core runtime release does not need to carry duplicate LoRA ZIP files.
 
-- **Repo:** `EnchanTheory/Enchan-CLI`
-- **Tag:** `llamacpp-b10242-enchan-20260806`
-- **Windows runtime asset:** `enchan-cli-runtime-win-x64.zip`
-- **Windows LoRA asset:** `enchan-lora-runtime-win-x64.zip`
-- **macOS runtime asset:** `enchan-cli-runtime-macos-arm64.zip`
-- **macOS LoRA asset:** `enchan-lora-runtime-macos-arm64.zip`
+| Component | Release tag | Windows x64 asset | macOS arm64 asset |
+| --- | --- | --- | --- |
+| Core inference runtime | [`llamacpp-b11963-enchan-20261101`](https://github.com/EnchanTheory/Enchan-CLI/releases/tag/llamacpp-b11963-enchan-20261101) | `enchan-cli-runtime-win-x64.zip` | `enchan-cli-runtime-macos-arm64.zip` |
+| Enchan-LoRA training runtime (beta) | [`llamacpp-b10760-enchan-20260903`](https://github.com/EnchanTheory/Enchan-CLI/releases/tag/llamacpp-b10760-enchan-20260903) | `enchan-lora-runtime-win-x64.zip` | `enchan-lora-runtime-macos-arm64.zip` |
+
+The installers download both components and keep separate version markers and file manifests, allowing either runtime to be updated without replacing the other.
+
+**LoRA compatibility boundary:** The Enchan-LoRA trainer is a separate executable that reads the selected base-model GGUF and writes an `adapter.gguf`. The manager validates that adapter using the training executable. At inference time, the core `llama-server` loads the adapter using its `--lora` argument. The trainer does not directly link against the running server's libraries, so differing `llama.cpp` build numbers do not by themselves prove incompatibility. However, a successful trainer-side validation is **not** an end-to-end compatibility test with the independently updated server: GGUF metadata, tensor names, architecture support, and LoRA adapter-format compatibility must still be checked with the intended base model. Treat the b10760 trainer + b11963 server pairing as **not yet end-to-end verified**, rather than guaranteed compatible. For a smoke test, train and validate a small adapter with the selected model, then verify that b11963 `llama-server` starts with `--lora <adapter.gguf>` and serves an inference request. Inspect the server logs for adapter-loading errors before evaluating training quality.
 
 Expected runtime layout after install:
 
